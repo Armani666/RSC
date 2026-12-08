@@ -12,6 +12,7 @@ import { savePublicImageUpload } from "@/lib/image-storage";
 import { activeKey, hash, publicFolio, signTicket } from "@/lib/crypto";
 import { getPaidNumberContact } from "@/lib/verification";
 import { parseEvidenceUrl } from "@/lib/evidence";
+import { winnerStoryNeedsConsent } from "@/lib/winner-story";
 
 export async function registerOfficialWinner(formData: FormData) {
   const organizer = await requireOrganizer();
@@ -271,7 +272,7 @@ export async function publishWinnerStory(formData: FormData) {
   } catch {
     redirect(returnTo + "?historia=invalida");
   }
-  if (!raffleId || testimonial.length > 500 || ((photoUrl || testimonial) && !consent)) {
+  if (!raffleId || testimonial.length > 500 || (winnerStoryNeedsConsent({ photoUrl, testimonial, publicationUrl: winnerPublicationUrl }) && !consent)) {
     redirect(returnTo + "?historia=invalida");
   }
 
@@ -285,7 +286,7 @@ export async function publishWinnerStory(formData: FormData) {
       ) AS "exists"
     `;
     const publicationSupported = Boolean(column[0]?.exists);
-    const consentAt = consent && (photoUrl || testimonial) ? new Date() : null;
+    const consentAt = consent && winnerStoryNeedsConsent({ photoUrl, testimonial, publicationUrl: winnerPublicationUrl }) ? new Date() : null;
     const updatedCount = await tx.$executeRaw`
       UPDATE "DrawResult" SET
         "winnerPhotoUrl" = ${photoUrl},

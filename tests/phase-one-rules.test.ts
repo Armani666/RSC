@@ -4,6 +4,15 @@ import { evidenceSite, parseEvidenceUrl } from "../src/lib/evidence";
 import { packagePriceCents, parseAdditionalPrizeLines, parsePackageLines, validatePackagePurchase } from "../src/lib/ticket-packages";
 import { publicationIssue, shouldRegisterDrawRule } from "../src/lib/publication";
 import { raffleDeletionBlockReason } from "../src/lib/raffle-deletion";
+import { winnerStoryNeedsConsent } from "../src/lib/winner-story";
+
+test("el contenido público del ganador requiere autorización, pero se puede limpiar", () => {
+  assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "", publicationUrl: null }), false);
+  assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "   ", publicationUrl: null }), false);
+  assert.equal(winnerStoryNeedsConsent({ photoUrl: "https://sitio.com/foto.jpg", testimonial: "", publicationUrl: null }), true);
+  assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "Autorizo", publicationUrl: null }), true);
+  assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "", publicationUrl: "https://instagram.com/p/123" }), true);
+});
 
 test("paquetes validan cantidades, regalos y una sola marca de más elegido", () => {
   assert.deepEqual(parsePackageLines("1:0\n3:0\n5:1:más elegido"), [

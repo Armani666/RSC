@@ -82,10 +82,10 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
         if (!result) return null;
         const raffleLogs = winnerLogs.filter((entry) => entry.resourceId === raffle.id);
         return <tr id={raffle.id} key={raffle.id}>
-          <td><strong>{raffle.name}</strong><small>{raffle.prize}</small></td>
-          <td><span className="winner-number"><Trophy size={15} />#{numberLabel(result.winningNumber, raffle.numberWidth)}</span><small>{result.winnerMask ?? "Ganador por identificar"}</small></td>
-          <td><span className={`winner-story-state ${result.winnerPhotoUrl || result.winnerTestimonial || result.winnerPublicationUrl ? "published" : "pending"}`}>{result.winnerPhotoUrl || result.winnerTestimonial || result.winnerPublicationUrl ? "Publicado" : "Pendiente"}</span></td>
-          <td><details id={raffle.id} open={query.publicar === raffle.id} className="winner-admin-details"><summary className="button button-outline">Editar testimonio</summary>
+          <td data-label="Rifa y premio"><strong>{raffle.name}</strong><small>{raffle.prize}</small></td>
+          <td data-label="Número ganador"><span className="winner-number"><Trophy size={15} />#{numberLabel(result.winningNumber, raffle.numberWidth)}</span><small>{result.winnerMask ?? "Ganador por identificar"}</small></td>
+          <td data-label="Historia del ganador"><span className={`winner-story-state ${result.winnerPhotoUrl || result.winnerTestimonial || result.winnerPublicationUrl ? "published" : "pending"}`}>{result.winnerPhotoUrl || result.winnerTestimonial || result.winnerPublicationUrl ? "Publicado" : "Pendiente"}</span></td>
+          <td data-label="Acciones"><details id={raffle.id} open={query.publicar === raffle.id} className="winner-admin-details"><summary className="button button-outline">Editar historia del ganador</summary>
             <form className="surface winner-story-form" action={publishWinnerStory}>
               <input type="hidden" name="raffleId" value={raffle.id} />
               <input type="hidden" name="returnTo" value="/organizador/ganadores" />
@@ -100,7 +100,8 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
                 <input name="winnerPublicationUrl" type="url" inputMode="url" maxLength={1000} placeholder="https://www.instagram.com/p/..." defaultValue={result.winnerPublicationUrl ?? ""} />
                 <small>Agrega el enlace a la publicación con evidencia. Aparecerá en el resultado público de esta rifa.</small>
               </label>
-              <label className="consent-check"><input type="checkbox" name="consent" required />Confirmo que el ganador autorizó publicar esta foto y comentario.</label>
+              <small>Para retirar la historia, borra el comentario y el enlace, quita la foto y guarda. La regla y el resultado oficial se conservan.</small>
+              <label className="consent-check"><input type="checkbox" name="consent" />Confirmo que el ganador autorizó publicar el contenido que conservé.</label>
               <button className="button button-dark" type="submit"><BadgeCheck size={17} />Guardar en resultados</button>
               <small className="winner-admin-history">{raffleLogs.length} cambio(s) en la bitácora.</small>
             </form>

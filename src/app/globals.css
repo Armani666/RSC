@@ -795,6 +795,8 @@ body:has(.organizer-app) .site-header, body:has(.organizer-app) .site-footer { d
 .organizer-account strong { font-size: 1rem; }
 .organizer-account small { color: var(--muted); text-transform: capitalize; }
 .organizer-nav { display: grid; gap: .3rem; flex: 1; align-content: start; min-height: 0; overflow-y: auto; }
+.organizer-nav-wrap { position: relative; }
+.organizer-menu-toggle { display: none; }
 .organizer-nav a { display: flex; align-items: center; gap: .7rem; min-height: 46px; padding: .6rem .75rem; border-radius: 9px; color: #405247; font-weight: 680; }
 .organizer-nav a:hover { background: #f1f5ed; color: #183b25; }
 .organizer-nav a.active { background: #eaf4e4; color: #214c2e; }
@@ -976,10 +978,11 @@ body:has(.organizer-app) .site-header, body:has(.organizer-app) .site-footer { d
   .managed-raffle-financials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .managed-raffle-financials > div:nth-child(3) { grid-column: 1 / -1; }
   .organizer-app { grid-template-columns: minmax(0, 1fr); }
-  .organizer-sidebar { position: sticky; top: 0; z-index: 40; height: auto; max-height: 55dvh; gap: .8rem; overflow-y: auto; padding: .75rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  .organizer-sidebar { position: sticky; top: 0; z-index: 40; height: auto; max-height: none; gap: .55rem; overflow: visible; padding: .55rem .7rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .organizer-sidebar > .brand, .organizer-account, .organizer-help { display: none; }
-  .organizer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
-  .organizer-nav { flex: none; overflow: visible; }
+  .organizer-menu-toggle { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #214c2e; font: inherit; font-weight: 750; text-align: left; cursor: pointer; }
+  .organizer-nav { display: none; flex: none; overflow: visible; }
+  .organizer-nav.is-open { position: absolute; top: calc(100% + .35rem); right: 0; left: 0; z-index: 41; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; max-height: min(68dvh, 460px); overflow-y: auto; padding: .6rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 14px 32px #132c2125; }
   .organizer-nav a { min-height: 42px; padding: .5rem; font-size: .84rem; }
   .organizer-nav a:last-child { grid-column: 1 / -1; }
   .organizer-page { width: min(100% - 1.25rem, 1260px); padding-block: 1.2rem; }

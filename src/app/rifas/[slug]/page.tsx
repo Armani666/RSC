@@ -75,7 +75,7 @@ export default async function RafflePage({ params }: { params: Promise<{ slug: s
         {status === "activa" && choices.length > 0 && <div className="payment-badges" aria-label="Métodos de pago disponibles">
           <span>Opciones de depósito</span>{choices.map((choice) => <span className="payment-badge" key={choice.id}>{choice.label}</span>)}
         </div>}
-        {result && <Link className="button button-dark" href={"/resultados/" + raffle.slug}>Ver resultado</Link>}
+        {result && <Link className="button button-dark" href={"/resultados/" + raffle.slug}>Comprueba el resultado tú mismo</Link>}
         {raffle.organization.demo && <DemoNotice />}
       </div>
     </section>
@@ -93,7 +93,7 @@ export default async function RafflePage({ params }: { params: Promise<{ slug: s
         <h2>{result ? "Resultado publicado" : status === "proxima" ? "Próxima rifa" : "Apartados cerrados"}</h2>
         {result ? <>
           <p>Número ganador <strong>#{numberLabel(result.winningNumber, raffle.numberWidth)}</strong></p>
-          <Link className="text-link" href={"/resultados/" + slug}>Consultar regla y resultado</Link>
+          <Link className="text-link" href={"/resultados/" + slug}>Comprueba el resultado tú mismo</Link>
         </> : <p>{status === "proxima" ? "Los apartados abren el " + dateLabel(raffle.salesStartAt, true) : "Esta rifa ya no está aceptando apartados."}</p>}
       </section>}
       <aside className="detail-aside">

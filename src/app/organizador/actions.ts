@@ -371,6 +371,51 @@ export async function withdrawOfficialWinner(formData: FormData) {
   redirect("/organizador/ganadores?resultado=retirado");
 }
 
+export async function saveOfficialEvidence(formData: FormData) {
+  const organizer = await requireOrganizer();
+  if (organizer.role !== "OWNER" && organizer.role !== "ADMINISTRATOR") redirect("/organizador?acceso=sin-permiso");
+  const raffleId = String(formData.get("raffleId") ?? "");
+  const rawUrl = String(formData.get("evidenceUrl") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(raffleId) || rawUrl.length > 1000) redirect("/organizador/ganadores?evidencia=invalida");
+  let evidenceUrl: string | null = null;
+  if (rawUrl) {
+    const parsed = parseEvidenceUrl(rawUrl);
+    if (!parsed) redirect("/organizador/ganadores?evidencia=invalida");
+    evidenceUrl = parsed.toString();
+  }
+
+  const updated = await db.$transaction(async (tx) => {
+    const raffle = await tx.raffle.findFirst({
+      where: { id: raffleId, organizationId: organizer.organizationId },
+      select: { id: true, name: true, slug: true, rule: { select: { id: true, result: { select: { evidenceUrl: true } } } } },
+    });
+    if (!raffle?.rule?.result) return null;
+    const count = await tx.drawResult.updateMany({
+      where: { organizationId: organizer.organizationId, ruleId: raffle.rule.id },
+      data: { evidenceUrl },
+    });
+    if (count.count !== 1) return null;
+    await tx.auditLog.create({ data: {
+      organizationId: organizer.organizationId,
+      actor: organizer.userId,
+      action: "draw.evidence.updated",
+      resource: "raffle_result",
+      resourceId: raffle.id,
+      requestId: randomUUID(),
+      previous: { evidenceUrl: raffle.rule.result.evidenceUrl },
+      next: { evidenceUrl },
+      reason: "administrator_updated_result_evidence_link",
+    } });
+    return { slug: raffle.slug };
+  });
+  if (!updated) redirect("/organizador/ganadores?evidencia=sin-resultado");
+
+  revalidatePath("/resultados");
+  revalidatePath("/resultados/" + updated.slug);
+  revalidatePath("/organizador/ganadores");
+  redirect("/organizador/ganadores?evidencia=guardada");
+}
+
 export async function loginOrganizer(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");

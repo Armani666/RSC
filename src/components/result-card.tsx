@@ -18,7 +18,7 @@ export function ResultCard({ rule }: { rule: PublicRule & { raffle: RaffleCard }
     <WinnerStory raffleName={raffle.name} photoUrl={result.winnerPhotoUrl} testimonial={result.winnerTestimonial} consentAt={result.winnerConsentAt} />
     {!raffle.organization.demo && result.checkedAt && <span className="identity"><BadgeCheck size={16} aria-hidden="true" />
       Resultado verificado</span>}
-    <Link className="button button-outline" href={"/resultados/" + raffle.slug}>Ver resultado</Link>
+    <Link className="button button-outline" href={"/resultados/" + raffle.slug}>Comprueba el resultado</Link>
     {result.winnerPublicationUrl && <a className="button button-outline" href={result.winnerPublicationUrl} target="_blank" rel="noreferrer">Ver publicación del ganador</a>}
   </article>;
 }

@@ -5,6 +5,7 @@ import { packagePriceCents, parseAdditionalPrizeLines, parsePackageLines, valida
 import { publicationIssue, shouldRegisterDrawRule } from "../src/lib/publication";
 import { raffleDeletionBlockReason } from "../src/lib/raffle-deletion";
 import { winnerStoryNeedsConsent } from "../src/lib/winner-story";
+import { splitDrawValueForRule } from "../src/lib/result-proof";
 
 test("el contenido público del ganador requiere autorización, pero se puede limpiar", () => {
   assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "", publicationUrl: null }), false);
@@ -59,4 +60,12 @@ test("solo bloquea eliminar rifas destacadas, con movimientos o con resultado", 
   assert.equal(raffleDeletionBlockReason({ ...emptyPublished, numbers: 1 }), "MOVEMENTS");
   assert.equal(raffleDeletionBlockReason({ ...emptyPublished, tickets: 1 }), "MOVEMENTS");
   assert.equal(raffleDeletionBlockReason({ ...emptyPublished, hasResult: true }), "RESULT");
+});
+
+test("resalta los últimos dígitos de la regla y verifica que coincidan con el boleto ganador", () => {
+  assert.deepEqual(splitDrawValueForRule("123456", 3, 456), { prefix: "123", suffix: "456", matches: true });
+  assert.deepEqual(splitDrawValueForRule("00023", 2, 23), { prefix: "000", suffix: "23", matches: true });
+  assert.deepEqual(splitDrawValueForRule("123456", 3, 123), { prefix: "123", suffix: "456", matches: false });
+  assert.equal(splitDrawValueForRule("12X456", 3, 456), null);
+  assert.equal(splitDrawValueForRule("123", 4, 456), null);
 });

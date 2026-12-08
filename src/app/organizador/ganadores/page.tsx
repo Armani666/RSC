@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, Trophy } from "lucide-react";
-import { publishWinnerStory, registerOfficialWinner, withdrawOfficialWinner } from "@/app/organizador/actions";
+import { publishWinnerStory, registerOfficialWinner, saveOfficialEvidence, withdrawOfficialWinner } from "@/app/organizador/actions";
 import { WinnerPhotoField } from "@/components/winner-photo-field";
 import { ConfirmActionForm } from "@/components/confirm-action-form";
 import { listOrganizerActivity, listOrganizerResults, requireOrganizer } from "@/lib/organizer";
@@ -10,7 +10,7 @@ import { getPaidNumberContact } from "@/lib/verification";
 
 export const metadata = { title: "Ganadores y testimonios" };
 
-export default async function OrganizerWinnersPage({ searchParams }: { searchParams: Promise<{ historia?: string; rifa?: string; numero?: string; publicar?: string; resultado?: string; esperado?: string }> }) {
+export default async function OrganizerWinnersPage({ searchParams }: { searchParams: Promise<{ historia?: string; rifa?: string; numero?: string; publicar?: string; resultado?: string; esperado?: string; evidencia?: string }> }) {
   const organizer = await requireOrganizer();
   if (organizer.role === "OPERATOR") return <section className="organizer-page"><h1>Acceso restringido</h1><p>Solicita permisos para gestionar testimonios.</p></section>;
   const [raffles, query, logs, raffleChoices] = await Promise.all([
@@ -43,6 +43,9 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
     {query.resultado === "rifa" && <p className="form-error" role="alert">La rifa ya no está disponible para registrar un resultado.</p>}
     {query.resultado === "retirado" && <p className="organizer-feedback" role="status">Se retiró el ganador de las páginas públicas. La regla y su huella se conservaron; el historial ya no muestra resultados.</p>}
     {query.resultado === "no-encontrado" && <p className="form-error" role="alert">No encontramos un resultado para retirar.</p>}
+    {query.evidencia === "guardada" && <p className="organizer-feedback" role="status">El enlace de evidencia quedó actualizado.</p>}
+    {query.evidencia === "invalida" && <p className="form-error" role="alert">Usa un enlace HTTPS de YouTube, Facebook o Lotería Nacional.</p>}
+    {query.evidencia === "sin-resultado" && <p className="form-error" role="alert">No encontramos el resultado para actualizar su evidencia.</p>}
     <section className="live-admin-lookup winner-number-lookup" aria-labelledby="winner-number-lookup-title">
       <h2 id="winner-number-lookup-title">Identificar ganador por rifa y número</h2>
       <p>Selecciona la rifa y captura el número que salió. Buscaremos automáticamente si corresponde a un boleto pagado y mostraremos los datos del comprador solo en administración.</p>
@@ -108,11 +111,19 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
               <button className="button button-dark" type="submit"><BadgeCheck size={17} />Guardar en resultados</button>
               <small className="winner-admin-history">{raffleLogs.length} cambio(s) en la bitácora.</small>
             </form>
-          </details>
+            <form className="winner-evidence-form" action={saveOfficialEvidence}>
+              <input type="hidden" name="raffleId" value={raffle.id} />
+              <label>Enlace a la fuente del resultado
+                <input name="evidenceUrl" type="url" inputMode="url" maxLength={1000} defaultValue={result.evidenceUrl ?? ""} placeholder="https://..." />
+                <small>Puedes actualizar o quitar el enlace. El número oficial, el boleto ganador y la regla no se modifican.</small>
+              </label>
+              <button className="button button-outline" type="submit">Guardar fuente</button>
+            </form>
             <ConfirmActionForm action={withdrawOfficialWinner} message={`¿Retirar el resultado oficial de “${raffle.name}”? El ganador dejará de aparecer en la página pública y el historial quedará en cero. Se conservará la regla y su huella. Esta acción no se puede deshacer desde el panel.`} className="winner-withdraw-form">
               <input type="hidden" name="raffleId" value={raffle.id} />
-              <button className="text-link danger-link" type="submit">Retirar ganador y publicación</button>
+              <button className="button button-danger" type="submit">Retirar ganador y publicación</button>
             </ConfirmActionForm>
+          </details>
           </td>
         </tr>;
       })}

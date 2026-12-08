@@ -41,7 +41,7 @@ export async function listOrganizerResults(organizationId: string) {
       orderBy: { drawAt: "desc" },
       select: {
         id: true, name: true, slug: true, prize: true, numberWidth: true,
-        rule: { select: { result: { select: { winningNumber: true, winnerMask: true, winnerPhotoUrl: true, winnerTestimonial: true, winnerConsentAt: true, winnerPublicationUrl: true } } } },
+        rule: { select: { result: { select: { winningNumber: true, winnerMask: true, winnerPhotoUrl: true, winnerTestimonial: true, winnerConsentAt: true, winnerPublicationUrl: true, evidenceUrl: true } } } },
       },
     });
   } catch (error) {
@@ -51,7 +51,7 @@ export async function listOrganizerResults(organizationId: string) {
       orderBy: { drawAt: "desc" },
       select: {
         id: true, name: true, slug: true, prize: true, numberWidth: true,
-        rule: { select: { result: { select: { winningNumber: true, winnerMask: true, winnerPhotoUrl: true, winnerTestimonial: true, winnerConsentAt: true } } } },
+        rule: { select: { result: { select: { winningNumber: true, winnerMask: true, winnerPhotoUrl: true, winnerTestimonial: true, winnerConsentAt: true, evidenceUrl: true } } } },
       },
     });
     return raffles.map((raffle) => ({

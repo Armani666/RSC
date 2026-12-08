@@ -332,7 +332,9 @@ export async function deleteEmptyRaffle(form: FormData) {
   if (!ADMIN_ROLES.has(organizer.role)) redirect("/organizador?acceso=sin-permiso");
   const raffleId = value(form, "raffleId", 36);
   if (!/^[0-9a-f-]{36}$/i.test(raffleId)) redirect("/organizador/rifas?eliminacion=invalida");
-  const removed = await db.$transaction(async (tx) => {
+  let removed: { id: string; name: string; slug: string; featured: boolean; rule: { id: string; result: { id: string } | null } | null } | null;
+  try {
+    removed = await db.$transaction(async (tx) => {
     const raffle = await tx.raffle.findFirst({ where: { id: raffleId, organizationId: organizer.organizationId }, select: {
       id: true, name: true, slug: true, featured: true, rule: { select: { id: true, result: { select: { id: true } } } },
     } });
@@ -344,14 +346,23 @@ export async function deleteEmptyRaffle(form: FormData) {
     ]);
     const blockReason = raffleDeletionBlockReason({ featured: raffle.featured, reservations, numbers, tickets, hasResult: Boolean(raffle.rule?.result) });
     if (blockReason) return null;
-    if (raffle.rule) await tx.drawRule.delete({ where: { id: raffle.rule.id } });
+    if (raffle.rule) {
+      // La regla es inmutable. La base solo permite eliminarla dentro de esta
+      // transacción controlada y si la rifa sigue vacía, sin resultado y sin destacar.
+      await tx.$queryRaw`SELECT set_config('suerte_clara.allow_empty_raffle_rule_delete', 'on', true)`;
+      await tx.drawRule.delete({ where: { id: raffle.rule.id } });
+      await tx.$queryRaw`SELECT set_config('suerte_clara.allow_empty_raffle_rule_delete', 'off', true)`;
+    }
     await tx.auditLog.create({ data: {
       organizationId: organizer.organizationId, actor: organizer.userId, action: "raffle.deleted", resource: "raffle", resourceId: raffle.id,
       requestId: randomUUID(), previous: { name: raffle.name }, reason: "organizer_deleted_empty_raffle",
     } });
     await tx.raffle.delete({ where: { id: raffle.id } });
-    return raffle;
-  });
+      return raffle;
+    });
+  } catch {
+    redirect("/organizador/rifas?eliminacion=error");
+  }
   if (!removed) redirect("/organizador/rifas?eliminacion=protegida");
   revalidatePath("/"); revalidatePath("/rifas"); revalidatePath("/organizador"); revalidatePath("/organizador/rifas");
   redirect("/organizador/rifas?eliminacion=ok");

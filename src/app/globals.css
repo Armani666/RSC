@@ -447,6 +447,8 @@ input::placeholder { color: #647367; }
 .result-proof-winner-name { margin: 0; color: #425947; font-weight: 700; }
 .result-proof-match { color: #315c38; font-weight: 700; }
 .result-proof-mismatch { color: #874238; font-weight: 700; }
+.detail-result-proof { min-width: 0; }
+.detail-result-proof p { margin: .1rem 0; }
 .result-technical-details { width: 100%; border-top: 1px solid var(--line); padding-top: .75rem; }
 .result-technical-details summary { width: fit-content; color: #405b42; cursor: pointer; font-weight: 750; }
 .result-technical-details[open] summary { margin-bottom: .65rem; }

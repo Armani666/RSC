@@ -13,6 +13,8 @@ import { dateLabel, integer, money, numberLabel } from "@/lib/format";
 import { parseTicketPackages } from "@/lib/ticket-packages";
 import { MobilePurchaseBar } from "@/components/mobile-purchase-bar";
 import { ShareButton } from "@/components/share-button";
+import { ResultProof } from "@/components/result-proof";
+import { evidenceSite, parseEvidenceUrl } from "@/lib/evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,9 @@ export default async function RafflePage({ params }: { params: Promise<{ slug: s
       ])
     : [[], null, null, []];
   const result = raffle.status === "COMPLETED" ? raffle.rule?.result : null;
+  const resultRule = result ? raffle.rule : null;
+  const evidenceUrl = result?.evidenceUrl && parseEvidenceUrl(result.evidenceUrl) ? result.evidenceUrl : null;
+  const evidenceName = evidenceUrl ? evidenceSite(evidenceUrl) : null;
 
   return <div className="wrap section detail">
     {status === "activa" && <MobilePurchaseBar priceCents={raffle.priceCents} />}
@@ -75,7 +80,7 @@ export default async function RafflePage({ params }: { params: Promise<{ slug: s
         {status === "activa" && choices.length > 0 && <div className="payment-badges" aria-label="Métodos de pago disponibles">
           <span>Opciones de depósito</span>{choices.map((choice) => <span className="payment-badge" key={choice.id}>{choice.label}</span>)}
         </div>}
-        {result && <Link className="button button-dark" href={"/resultados/" + raffle.slug}>Comprueba el resultado tú mismo</Link>}
+        {result && <Link className="button button-dark" href="#comprobacion-resultado">Comprueba el resultado tú mismo</Link>}
         {raffle.organization.demo && <DemoNotice />}
       </div>
     </section>
@@ -89,6 +94,12 @@ export default async function RafflePage({ params }: { params: Promise<{ slug: s
         width={raffle.numberWidth} priceCents={raffle.priceCents} max={raffle.maxPerBuyer}
         reserveMinutes={raffle.reserveMinutes} methods={choices} initial={initial} demo={raffle.organization.demo}
         ticketPackages={parseTicketPackages(raffle.ticketPackages)} />
+      : result && resultRule ? <section className="surface detail-closed detail-result-proof">
+        <ResultProof sourceLabel={resultRule.sourceLabel} method={resultRule.method} digits={resultRule.digits} registeredAt={resultRule.lockedAt}
+          rawValue={result.rawValue} winningNumber={result.winningNumber} numberWidth={raffle.numberWidth} winnerLabel={result.winnerMask}
+          evidenceUrl={evidenceUrl} evidenceName={evidenceName} />
+        <Link className="text-link" href={"/resultados/" + raffle.slug}>Ver datos técnicos y huella</Link>
+      </section>
       : <section className="surface detail-closed">
         <h2>{result ? "Resultado publicado" : status === "proxima" ? "Próxima rifa" : "Apartados cerrados"}</h2>
         {result ? <>

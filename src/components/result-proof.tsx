@@ -27,7 +27,7 @@ export function ResultProof({
 }) {
   const splitValue = splitDrawValueForRule(rawValue, digits, winningNumber);
 
-  return <section className="result-proof" aria-labelledby="result-proof-title">
+  return <section id="comprobacion-resultado" className="result-proof" aria-labelledby="result-proof-title">
     <header className="result-proof-heading">
       <p className="eyebrow">RESULTADO EXPLICADO</p>
       <h2 id="result-proof-title">Comprueba el resultado tú mismo</h2>

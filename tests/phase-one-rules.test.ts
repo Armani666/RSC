@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { evidenceSite, parseEvidenceUrl } from "../src/lib/evidence";
+import { packagePriceCents, parseAdditionalPrizeLines, parsePackageLines, validatePackagePurchase } from "../src/lib/ticket-packages";
+import { publicationIssue } from "../src/lib/publication";
+
+test("paquetes validan cantidades, regalos y una sola marca de más elegido", () => {
+  assert.deepEqual(parsePackageLines("1:0\n3:0\n5:1:más elegido"), [
+    { quantity: 1, gift: 0, featured: false }, { quantity: 3, gift: 0, featured: false },
+    { quantity: 5, gift: 1, featured: true },
+  ]);
+  assert.throws(() => parsePackageLines("3:0:más elegido\n5:1:más elegido"));
+  assert.equal(packagePriceCents(2500, 3), 7500);
+});
+
+test("el límite considera boletos de regalo y el total cobra solo boletos pagados", () => {
+  assert.equal(validatePackagePurchase({ assignedQuantity: 6, paidQuantity: 5, previousQuantity: 0, maxPerBuyer: 6 }), null);
+  assert.match(validatePackagePurchase({ assignedQuantity: 6, paidQuantity: 5, previousQuantity: 1, maxPerBuyer: 6 }) ?? "", /hasta 6 boletos/);
+  assert.match(validatePackagePurchase({ assignedQuantity: 2, paidQuantity: 3, previousQuantity: 0, maxPerBuyer: 10 }) ?? "", /no son válidos/);
+});
+
+test("premios extra exigen una regla y evidencia solo acepta sitios permitidos", () => {
+  assert.deepEqual(parseAdditionalPrizeLines("Motocicleta | Últimos 3 dígitos"), [{ name: "Motocicleta", rule: "Últimos 3 dígitos" }]);
+  assert.throws(() => parseAdditionalPrizeLines("Motocicleta"));
+  assert.equal(evidenceSite("https://www.youtube.com/watch?v=abc"), "YouTube");
+  assert.equal(evidenceSite("https://www.facebook.com/watch/abc"), "Facebook");
+  assert.equal(evidenceSite("https://www.gob.mx/loterianacional"), "Lotería Nacional");
+  assert.equal(parseEvidenceUrl("https://fake-youtube.com/video"), null);
+  assert.equal(parseEvidenceUrl("http://youtube.com/video"), null);
+});
+
+test("la publicación exige descripción suficiente y método antes de activar", () => {
+  assert.match(publicationIssue("test", "SCHEDULED") ?? "", /30 caracteres/);
+  assert.match(publicationIssue("Descripción completa para publicar esta rifa", "ACTIVE", 0) ?? "", /método de pago/);
+  assert.equal(publicationIssue("Descripción completa para publicar esta rifa", "SCHEDULED", 0), null);
+});

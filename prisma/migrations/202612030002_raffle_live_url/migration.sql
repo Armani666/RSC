@@ -1,0 +1,2 @@
+ALTER TABLE "Raffle"
+ADD COLUMN "liveUrl" TEXT;

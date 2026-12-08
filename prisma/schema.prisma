@@ -1,0 +1,359 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RaffleStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  ENDED
+  COMPLETED
+}
+
+enum ReservationStatus {
+  RESERVED
+  PAYMENT_PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum NumberStatus {
+  RESERVED
+  PAYMENT_PENDING
+  PAID
+  BLOCKED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  REFUNDED
+}
+
+enum TicketStatus {
+  VALID
+  CANCELLED
+  REVOKED
+}
+
+enum PaymentMethodType {
+  TRANSFER
+  DEPOSIT
+  OXXO
+  INTERNATIONAL
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMINISTRATOR
+  OPERATOR
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+model User {
+  id           String               @id @default(uuid()) @db.Uuid
+  email        String               @unique
+  passwordHash String
+  createdAt    DateTime             @default(now())
+  memberships  OrganizationMember[]
+  sessions     Session[]
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  userId         String           @db.Uuid
+  role           OrganizationRole
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model Organization {
+  id                 String          @id @default(uuid()) @db.Uuid
+  slug               String          @unique
+  name               String
+  identityVerifiedAt DateTime?
+  createdAt          DateTime        @default(now())
+  suspendedAt        DateTime?
+  demo               Boolean         @default(false)
+  raffles            Raffle[]
+  customers          Customer[]
+  paymentMethods     PaymentMethod[]
+  audits             AuditLog[]
+  members            OrganizationMember[]
+}
+
+model Raffle {
+  id                String            @id @default(uuid()) @db.Uuid
+  organizationId    String            @db.Uuid
+  organization      Organization      @relation(fields: [organizationId], references: [id])
+  slug              String            @unique
+  name              String
+  description       String
+  prize             String
+  additionalPrizes  Json              @default("[]")
+  earlyBirdPrize    String?
+  earlyBirdDeadline DateTime?
+  ticketPackages    Json              @default("[{\"quantity\":1,\"gift\":0,\"featured\":false},{\"quantity\":3,\"gift\":0,\"featured\":false},{\"quantity\":5,\"gift\":0,\"featured\":true},{\"quantity\":10,\"gift\":0,\"featured\":false}]")
+  image             String
+  gallery           String[]          @default([])
+  liveUrl           String?
+  category          String
+  status            RaffleStatus      @default(DRAFT)
+  featured          Boolean           @default(false)
+  directSaleEnabled Boolean           @default(false)
+  directSalePriceCents Int?
+  prizeCostCents    Int?
+  startNumber       Int
+  endNumber         Int
+  totalNumbers      Int
+  numberWidth       Int
+  priceCents        Int
+  maxPerBuyer       Int
+  reserveMinutes    Int
+  salesStartAt      DateTime
+  salesEndAt        DateTime
+  drawAt            DateTime
+  createdAt         DateTime          @default(now())
+  reservations      Reservation[]
+  numbers           ReservedNumber[]
+  tickets           DigitalTicket[]
+  rule              DrawRule?
+
+  @@unique([organizationId, id])
+  @@index([status, drawAt])
+}
+
+model Customer {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  name           String
+  phone          String
+  email          String?
+  city           String?       @db.VarChar(80)
+  createdAt      DateTime      @default(now())
+  reservations   Reservation[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, phone])
+}
+
+model PaymentMethod {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @db.Uuid
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  type           PaymentMethodType
+  label          String
+  instructions   String
+  active         Boolean           @default(true)
+  reservations   Reservation[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, active])
+}
+
+model Reservation {
+  id                 String            @id @default(uuid()) @db.Uuid
+  organizationId     String            @db.Uuid
+  raffleId           String            @db.Uuid
+  raffle             Raffle            @relation(fields: [organizationId, raffleId], references: [organizationId, id])
+  customerId         String            @db.Uuid
+  customer           Customer          @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  paymentMethodId    String            @db.Uuid
+  paymentMethod      PaymentMethod     @relation(fields: [organizationId, paymentMethodId], references: [organizationId, id])
+  paymentLabel       String
+  paymentInstructions String
+  buyerNote          String?           @db.VarChar(500)
+  status             ReservationStatus @default(RESERVED)
+  folio              String            @unique
+  idempotencyKey     String            @db.Uuid
+  requestHash        String
+  accessHash         String            @unique
+  accessKeyId        String
+  unitPriceCents     Int
+  quantity           Int
+  paidQuantity       Int               @default(1)
+  totalCents         BigInt
+  expiresAt          DateTime
+  createdAt          DateTime          @default(now())
+  numbers            ReservedNumber[]
+  payment            Payment?
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, raffleId, id])
+  @@unique([raffleId, idempotencyKey])
+  @@index([raffleId, customerId, status])
+  @@index([status, expiresAt])
+}
+
+model ReservedNumber {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  raffleId       String       @db.Uuid
+  raffle         Raffle       @relation(fields: [organizationId, raffleId], references: [organizationId, id])
+  reservationId  String?      @db.Uuid
+  reservation    Reservation? @relation(fields: [organizationId, raffleId, reservationId], references: [organizationId, raffleId, id])
+  number         Int
+  status         NumberStatus
+  tickets        DigitalTicket[]
+
+  @@unique([organizationId, raffleId, id])
+  @@index([raffleId, number])
+  @@index([reservationId])
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  reservationId  String        @unique @db.Uuid
+  reservation    Reservation   @relation(fields: [organizationId, reservationId], references: [organizationId, id])
+  status         PaymentStatus @default(PENDING)
+  amountCents    BigInt
+  currency       String        @default("MXN")
+  confirmedAt    DateTime?
+  tickets        DigitalTicket[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, reservationId])
+}
+
+model DigitalTicket {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  raffleId       String         @db.Uuid
+  raffle         Raffle         @relation(fields: [organizationId, raffleId], references: [organizationId, id])
+  allocationId   String         @unique @db.Uuid
+  allocation     ReservedNumber @relation(fields: [organizationId, raffleId, allocationId], references: [organizationId, raffleId, id])
+  paymentId      String         @db.Uuid
+  payment        Payment        @relation(fields: [organizationId, paymentId], references: [organizationId, id])
+  number         Int
+  folio          String         @unique
+  issuedAt       DateTime
+  status         TicketStatus   @default(VALID)
+  version        Int            @default(1)
+  keyId          String
+  signature      String
+  tokens         VerificationToken[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, raffleId, allocationId])
+}
+
+model VerificationToken {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  ticketId       String        @db.Uuid
+  ticket         DigitalTicket @relation(fields: [organizationId, ticketId], references: [organizationId, id])
+  tokenHash      String        @unique
+  createdAt      DateTime      @default(now())
+  revokedAt      DateTime?
+}
+
+model DrawRule {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  raffleId       String      @unique @db.Uuid
+  raffle         Raffle      @relation(fields: [organizationId, raffleId], references: [organizationId, id])
+  sourceLabel    String
+  method         String
+  digits         Int
+  fallback       String
+  lockedAt       DateTime
+  ruleHash       String
+  result         DrawResult?
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, raffleId])
+}
+
+model DrawResult {
+  id              String     @id @default(uuid()) @db.Uuid
+  organizationId  String     @db.Uuid
+  ruleId          String     @unique @db.Uuid
+  rule            DrawRule   @relation(fields: [organizationId, ruleId], references: [organizationId, id])
+  rawValue        String
+  winningNumber   Int
+  winnerMask      String?
+  winnerPhotoUrl  String?    @db.VarChar(1000)
+  winnerTestimonial String?  @db.VarChar(500)
+  winnerConsentAt DateTime?
+  observedAt      DateTime
+  publishedAt     DateTime
+  checkedAt       DateTime?
+  evidenceUrl     String?
+  winnerPublicationUrl String? @db.VarChar(1000)
+  deliveryStatus  String
+  deliveredAt     DateTime?
+
+  @@unique([organizationId, ruleId])
+  @@index([publishedAt])
+}
+
+model SiteSettings {
+  id             String   @id
+  instagramUrls  String[] @default([])
+  facebookUrl    String?  @db.VarChar(1000)
+  updatedAt      DateTime @updatedAt
+}
+
+model AuditLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  actor          String
+  action         String
+  resource       String
+  resourceId     String
+  requestId      String
+  ipHash         String?
+  userAgent      String?
+  previous       Json?
+  next           Json?
+  reason         String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model RateLimitBucket {
+  key       String
+  window    DateTime
+  count     Int
+  expiresAt DateTime
+  @@id([key, window])
+  @@index([expiresAt])
+}

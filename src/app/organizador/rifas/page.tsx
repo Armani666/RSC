@@ -35,7 +35,6 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
   return <section className="organizer-page">
     {query.eliminacion === "ok" && <p className="organizer-feedback" role="status">Rifa eliminada.</p>}
     {query.eliminacion === "protegida" && <p className="form-error" role="alert">No se puede eliminar: quita el destacado o revisa si ya tiene apartados, boletos o resultado publicado.</p>}
-    {query.eliminacion === "error" && <p className="form-error" role="alert">No se pudo eliminar la rifa. La base de datos puede necesitar la actualización pendiente; vuelve a intentar después de aplicarla.</p>}
     <div className="admin-page-heading"><div><p className="eyebrow">CONTENIDO DEL SITIO</p><h1>Mis rifas</h1><p>Edita la rifa y revisa ingresos confirmados, costo del premio y utilidad estimada.</p></div>
       <Link className="button button-dark" href="/organizador/rifas/nueva"><Plus size={18} aria-hidden="true" />Crear rifa</Link></div>
     {raffles.length ? <div className="managed-raffle-list">{raffles.map((raffle) => <article className="managed-raffle" key={raffle.id}>

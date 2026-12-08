@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { BadgeCheck, Trophy } from "lucide-react";
-import { publishWinnerStory, registerOfficialWinner } from "@/app/organizador/actions";
+import { publishWinnerStory, registerOfficialWinner, withdrawOfficialWinner } from "@/app/organizador/actions";
 import { WinnerPhotoField } from "@/components/winner-photo-field";
+import { ConfirmActionForm } from "@/components/confirm-action-form";
 import { listOrganizerActivity, listOrganizerResults, requireOrganizer } from "@/lib/organizer";
 import { numberLabel } from "@/lib/format";
 import { db } from "@/lib/db";
@@ -40,6 +41,8 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
     {query.resultado === "sin-boleto" && <p className="form-error" role="alert">El número calculado no corresponde a un boleto pagado y válido. No se publicó el resultado.</p>}
     {query.resultado === "ya-registrado" && <p className="form-error" role="alert">Esta rifa ya tiene un resultado oficial registrado. No se reemplazó.</p>}
     {query.resultado === "rifa" && <p className="form-error" role="alert">La rifa ya no está disponible para registrar un resultado.</p>}
+    {query.resultado === "retirado" && <p className="organizer-feedback" role="status">Se retiró el ganador de las páginas públicas. La regla y su huella se conservaron; el historial ya no muestra resultados.</p>}
+    {query.resultado === "no-encontrado" && <p className="form-error" role="alert">No encontramos un resultado para retirar.</p>}
     <section className="live-admin-lookup winner-number-lookup" aria-labelledby="winner-number-lookup-title">
       <h2 id="winner-number-lookup-title">Identificar ganador por rifa y número</h2>
       <p>Selecciona la rifa y captura el número que salió. Buscaremos automáticamente si corresponde a un boleto pagado y mostraremos los datos del comprador solo en administración.</p>
@@ -105,7 +108,12 @@ export default async function OrganizerWinnersPage({ searchParams }: { searchPar
               <button className="button button-dark" type="submit"><BadgeCheck size={17} />Guardar en resultados</button>
               <small className="winner-admin-history">{raffleLogs.length} cambio(s) en la bitácora.</small>
             </form>
-          </details></td>
+          </details>
+            <ConfirmActionForm action={withdrawOfficialWinner} message={`¿Retirar el resultado oficial de “${raffle.name}”? El ganador dejará de aparecer en la página pública y el historial quedará en cero. Se conservará la regla y su huella. Esta acción no se puede deshacer desde el panel.`} className="winner-withdraw-form">
+              <input type="hidden" name="raffleId" value={raffle.id} />
+              <button className="text-link danger-link" type="submit">Retirar ganador y publicación</button>
+            </ConfirmActionForm>
+          </td>
         </tr>;
       })}
     </tbody></table></div> : <div className="admin-empty"><Trophy size={32} /><h2>Aún no hay resultados publicados</h2>

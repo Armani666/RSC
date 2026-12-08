@@ -323,6 +323,54 @@ export async function publishWinnerStory(formData: FormData) {
   redirect(returnTo + "?historia=" + (updated.publicationSupported ? "guardada" : "guardada-sin-enlace"));
 }
 
+export async function withdrawOfficialWinner(formData: FormData) {
+  const organizer = await requireOrganizer();
+  if (organizer.role !== "OWNER" && organizer.role !== "ADMINISTRATOR") redirect("/organizador?acceso=sin-permiso");
+  const raffleId = String(formData.get("raffleId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(raffleId)) redirect("/organizador/ganadores?resultado=invalido");
+
+  const raffle = await db.$transaction(async (tx) => {
+    const current = await tx.raffle.findFirst({
+      where: { id: raffleId, organizationId: organizer.organizationId },
+      select: { id: true, name: true, slug: true, rule: { select: { id: true, ruleHash: true, result: {
+        select: { rawValue: true, winningNumber: true, winnerMask: true, observedAt: true, publishedAt: true, evidenceUrl: true },
+      } } } },
+    });
+    const result = current?.rule?.result;
+    if (!current || !current.rule || !result) return null;
+
+    await tx.auditLog.create({ data: {
+      organizationId: organizer.organizationId,
+      actor: organizer.userId,
+      action: "draw.result.withdrawn",
+      resource: "raffle_result",
+      resourceId: current.id,
+      requestId: randomUUID(),
+      previous: {
+        raffleName: current.name,
+        rawValue: result.rawValue,
+        winningNumber: result.winningNumber,
+        winnerMask: result.winnerMask,
+        observedAt: result.observedAt.toISOString(),
+        publishedAt: result.publishedAt.toISOString(),
+        evidenceUrl: result.evidenceUrl,
+        ruleHash: current.rule.ruleHash,
+      },
+      reason: "owner_withdrew_published_winner_to_reset_public_results",
+    } });
+    const removed = await tx.drawResult.deleteMany({ where: { organizationId: organizer.organizationId, ruleId: current.rule.id } });
+    return removed.count === 1 ? { slug: current.slug } : null;
+  });
+  if (!raffle) redirect("/organizador/ganadores?resultado=no-encontrado");
+
+  revalidatePath("/");
+  revalidatePath("/resultados");
+  revalidatePath("/resultados/" + raffle.slug);
+  revalidatePath("/organizador");
+  revalidatePath("/organizador/ganadores");
+  redirect("/organizador/ganadores?resultado=retirado");
+}
+
 export async function loginOrganizer(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");

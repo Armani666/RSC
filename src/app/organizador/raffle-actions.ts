@@ -16,6 +16,7 @@ import { publicationIssue, shouldRegisterDrawRule } from "@/lib/publication";
 import { raffleDeletionBlockReason } from "@/lib/raffle-deletion";
 import { phaseOneColumns } from "@/lib/phase-one-schema";
 import { defaultTicketPackages } from "@/lib/ticket-packages";
+import { testRafflePurgeIssue } from "@/lib/test-raffle-purge";
 
 const ADMIN_ROLES = new Set(["OWNER", "ADMINISTRATOR"]);
 const STATUSES = new Set<RaffleStatus>(["DRAFT", "SCHEDULED", "ACTIVE", "PAUSED", "ENDED", "COMPLETED"]);
@@ -275,7 +276,7 @@ export async function updateRaffle(form: FormData) {
   }
   if ((fields.status === "COMPLETED" && current.status !== "COMPLETED") ||
     (current.status === "COMPLETED" && fields.status !== "COMPLETED")) {
-    managePath("Los resultados publicados no permiten cambiar el estado de finalizada.", raffleId);
+    managePath("Una rifa finalizada no puede cambiar de estado desde el editor. Para eliminar datos de prueba, usa la opción de borrado en Mis rifas.", raffleId);
   }
   if (fields.status === "ACTIVE") {
     const issue = publicationIssue(fields.description, fields.status, await db.paymentMethod.count({ where: { organizationId: organizer.organizationId, active: true, type: "TRANSFER" } }));
@@ -365,6 +366,89 @@ export async function deleteEmptyRaffle(form: FormData) {
   }
   if (!removed) redirect("/organizador/rifas?eliminacion=protegida");
   revalidatePath("/"); revalidatePath("/rifas"); revalidatePath("/organizador"); revalidatePath("/organizador/rifas");
+  redirect("/organizador/rifas?eliminacion=ok");
+}
+
+export async function purgeCompletedTestRaffle(form: FormData) {
+  const organizer = await requireOrganizer();
+  if (!ADMIN_ROLES.has(organizer.role)) redirect("/organizador?acceso=sin-permiso");
+  const raffleId = value(form, "raffleId", 36);
+  const confirmedName = value(form, "confirmedName", 120);
+  const confirmedTestData = form.get("confirmedTestData") === "on";
+  if (!/^[0-9a-f-]{36}$/i.test(raffleId)) redirect("/organizador/rifas?eliminacion=invalida");
+
+  let outcome: "deleted" | "protected" | "confirmation" | "missing";
+  try {
+    outcome = await db.$transaction(async (tx) => {
+      const raffle = await tx.raffle.findFirst({
+        where: { id: raffleId, organizationId: organizer.organizationId },
+        select: {
+          id: true, name: true, slug: true, status: true, featured: true,
+          rule: { select: { id: true, ruleHash: true, result: { select: { id: true } } } },
+          reservations: { select: { id: true, customerId: true, status: true, payment: { select: { status: true } } } },
+        },
+      });
+      if (!raffle) return "missing";
+      const issue = testRafflePurgeIssue({
+        role: organizer.role, status: raffle.status, featured: raffle.featured,
+        hasResult: Boolean(raffle.rule?.result), raffleName: raffle.name, confirmedName, confirmedTestData,
+      });
+      if (issue === "PROTECTED" || issue === "ROLE") return "protected";
+      if (issue === "CONFIRMATION") return "confirmation";
+
+      const [numbers, tickets] = await Promise.all([
+        tx.reservedNumber.count({ where: { organizationId: organizer.organizationId, raffleId } }),
+        tx.digitalTicket.findMany({ where: { organizationId: organizer.organizationId, raffleId }, select: { id: true } }),
+      ]);
+      const reservationIds = raffle.reservations.map(({ id }) => id);
+      const customerIds = [...new Set(raffle.reservations.map(({ customerId }) => customerId))];
+      const confirmedReservations = raffle.reservations.filter(({ status, payment }) => status === "PAID" && payment?.status === "CONFIRMED").length;
+
+      await tx.auditLog.create({ data: {
+        organizationId: organizer.organizationId,
+        actor: organizer.userId,
+        action: "raffle.test_data.purged",
+        resource: "raffle",
+        resourceId: raffle.id,
+        requestId: randomUUID(),
+        previous: {
+          name: raffle.name, slug: raffle.slug, status: raffle.status,
+          reservationCount: reservationIds.length, confirmedReservationCount: confirmedReservations,
+          numberCount: numbers, ticketCount: tickets.length, drawRuleHash: raffle.rule?.ruleHash ?? null,
+        },
+        reason: "owner_confirmed_all_raffle_movements_are_test_data",
+      } });
+
+      const ticketIds = tickets.map(({ id }) => id);
+      if (ticketIds.length) await tx.verificationToken.deleteMany({ where: { organizationId: organizer.organizationId, ticketId: { in: ticketIds } } });
+      await tx.digitalTicket.deleteMany({ where: { organizationId: organizer.organizationId, raffleId } });
+      await tx.reservedNumber.deleteMany({ where: { organizationId: organizer.organizationId, raffleId } });
+      if (reservationIds.length) {
+        await tx.payment.deleteMany({ where: { organizationId: organizer.organizationId, reservationId: { in: reservationIds } } });
+        await tx.reservation.deleteMany({ where: { organizationId: organizer.organizationId, id: { in: reservationIds } } });
+      }
+      if (customerIds.length) await tx.customer.deleteMany({
+        where: { organizationId: organizer.organizationId, id: { in: customerIds }, reservations: { none: {} } },
+      });
+      if (raffle.rule) {
+        await tx.$queryRaw`SELECT set_config('suerte_clara.allow_empty_raffle_rule_delete', 'on', true)`;
+        await tx.drawRule.delete({ where: { id: raffle.rule.id } });
+      }
+      await tx.raffle.delete({ where: { id: raffle.id } });
+      return "deleted";
+    }, { maxWait: 8_000, timeout: 30_000 });
+  } catch {
+    redirect("/organizador/rifas?eliminacion=error");
+  }
+
+  if (outcome === "protected") redirect("/organizador/rifas?eliminacion=protegida");
+  if (outcome === "confirmation") redirect("/organizador/rifas?eliminacion=confirmacion");
+  if (outcome === "missing") redirect("/organizador/rifas?eliminacion=invalida");
+  revalidatePath("/");
+  revalidatePath("/rifas");
+  revalidatePath("/resultados");
+  revalidatePath("/organizador");
+  revalidatePath("/organizador/rifas");
   redirect("/organizador/rifas?eliminacion=ok");
 }
 

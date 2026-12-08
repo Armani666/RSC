@@ -6,6 +6,7 @@ import { publicationIssue, shouldRegisterDrawRule } from "../src/lib/publication
 import { raffleDeletionBlockReason } from "../src/lib/raffle-deletion";
 import { winnerStoryNeedsConsent } from "../src/lib/winner-story";
 import { splitDrawValueForRule } from "../src/lib/result-proof";
+import { testRafflePurgeIssue } from "../src/lib/test-raffle-purge";
 
 test("el contenido público del ganador requiere autorización, pero se puede limpiar", () => {
   assert.equal(winnerStoryNeedsConsent({ photoUrl: null, testimonial: "", publicationUrl: null }), false);
@@ -68,4 +69,16 @@ test("resalta los últimos dígitos de la regla y verifica que coincidan con el 
   assert.deepEqual(splitDrawValueForRule("123456", 3, 123), { prefix: "123", suffix: "456", matches: false });
   assert.equal(splitDrawValueForRule("12X456", 3, 456), null);
   assert.equal(splitDrawValueForRule("123", 4, 456), null);
+});
+
+test("la purga de rifa de prueba exige dueño, rifa finalizada, sin resultado y confirmación del nombre", () => {
+  const confirmed = { role: "OWNER", status: "COMPLETED", featured: false, hasResult: false,
+    raffleName: "Rifa de prueba", confirmedName: "Rifa de prueba", confirmedTestData: true };
+  assert.equal(testRafflePurgeIssue(confirmed), null);
+  assert.equal(testRafflePurgeIssue({ ...confirmed, role: "OPERATOR" }), "ROLE");
+  assert.equal(testRafflePurgeIssue({ ...confirmed, status: "ACTIVE" }), "PROTECTED");
+  assert.equal(testRafflePurgeIssue({ ...confirmed, hasResult: true }), "PROTECTED");
+  assert.equal(testRafflePurgeIssue({ ...confirmed, featured: true }), "PROTECTED");
+  assert.equal(testRafflePurgeIssue({ ...confirmed, confirmedName: "Otra rifa" }), "CONFIRMATION");
+  assert.equal(testRafflePurgeIssue({ ...confirmed, confirmedTestData: false }), "CONFIRMATION");
 });

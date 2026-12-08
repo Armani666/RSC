@@ -956,6 +956,14 @@ body:has(.organizer-app) .site-header, body:has(.organizer-app) .site-footer { d
 .button-danger { border-color: #9f352d; background: #9f352d; color: #fff; }
 .button-danger:hover { border-color: #84271f; background: #84271f; }
 .delete-protected-note { display: block; max-width: 200px; color: #7b6550; font-size: .72rem; line-height: 1.35; }
+.test-raffle-purge { width: 100%; max-width: 290px; text-align: left; }
+.test-raffle-purge summary { color: #91473e; cursor: pointer; font-size: .82rem; font-weight: 750; }
+.test-raffle-purge-form { display: grid; gap: .55rem; margin-top: .45rem; padding: .7rem; border: 1px solid #e6c7bf; border-radius: 10px; background: #fff8f6; }
+.test-raffle-purge-form p { margin: 0; color: #674b43; font-size: .78rem; line-height: 1.45; }
+.test-raffle-purge-form > label:first-of-type { display: grid; gap: .3rem; font-size: .78rem; font-weight: 700; }
+.test-raffle-purge-form input:not([type="checkbox"]) { width: 100%; min-height: 38px; padding: .45rem .55rem; border: 1px solid #cbb5ad; border-radius: 7px; font: inherit; }
+.test-raffle-purge-confirm { display: flex; align-items: flex-start; gap: .4rem; color: #674b43; font-size: .75rem; line-height: 1.4; }
+.test-raffle-purge-confirm input { flex: 0 0 auto; margin-top: .12rem; accent-color: #8c342c; }
 .admin-page-heading h1 { margin: .2rem 0 .45rem; font: 820 clamp(2rem, 4vw, 3.2rem)/1.04 var(--font-display); letter-spacing: -.05em; }
 .admin-page-heading p:not(.eyebrow) { max-width: 68ch; color: var(--muted); }
 .admin-back-link { display: inline-flex; margin-bottom: 1rem; }

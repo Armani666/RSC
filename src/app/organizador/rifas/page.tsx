@@ -2,8 +2,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ImageIcon, Plus, Ticket } from "lucide-react";
 import { requireOrganizer } from "@/lib/organizer";
-import { deleteEmptyRaffle } from "@/app/organizador/raffle-actions";
+import { deleteEmptyRaffle, purgeCompletedTestRaffle } from "@/app/organizador/raffle-actions";
 import { RaffleDeleteConfirmation } from "@/components/raffle-delete-confirmation";
+import { PurgeTestRaffleForm } from "@/components/purge-test-raffle-form";
 import { db } from "@/lib/db";
 import { dateLabel, money } from "@/lib/format";
 import { raffleDeletionBlockReason } from "@/lib/raffle-deletion";
@@ -35,6 +36,7 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
   return <section className="organizer-page">
     {query.eliminacion === "ok" && <p className="organizer-feedback" role="status">Rifa eliminada.</p>}
     {query.eliminacion === "protegida" && <p className="form-error" role="alert">No se puede eliminar: quita el destacado o revisa si ya tiene apartados, boletos o resultado publicado.</p>}
+    {query.eliminacion === "confirmacion" && <p className="form-error" role="alert">Para borrar los movimientos, escribe el nombre exacto de la rifa y confirma que todo es de prueba.</p>}
     {query.eliminacion === "error" && <p className="form-error" role="alert">No se pudo eliminar la rifa. La base de datos puede necesitar la actualización pendiente; vuelve a intentar después de aplicarla.</p>}
     <div className="admin-page-heading"><div><p className="eyebrow">CONTENIDO DEL SITIO</p><h1>Mis rifas</h1><p>Edita la rifa y revisa ingresos confirmados, costo del premio y utilidad estimada.</p></div>
       <Link className="button button-dark" href="/organizador/rifas/nueva"><Plus size={18} aria-hidden="true" />Crear rifa</Link></div>
@@ -60,6 +62,9 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
           return <>
             {block === null && <RaffleDeleteConfirmation action={deleteEmptyRaffle} raffleId={raffle.id} raffleName={raffle.name} hasRule={Boolean(raffle.rule)} />}
             {block === "MOVEMENTS" && <small className="delete-protected-note">Tiene apartados o boletos con historial: protegida.</small>}
+            {block === "MOVEMENTS" && raffle.status === "COMPLETED" && !raffle.featured && !raffle.rule?.result && <PurgeTestRaffleForm
+              action={purgeCompletedTestRaffle} raffleId={raffle.id} raffleName={raffle.name}
+              reservationCount={raffle._count.reservations} numberCount={raffle._count.numbers} ticketCount={raffle._count.tickets} />}
             {block === "RESULT" && <small className="delete-protected-note">Tiene un resultado publicado: protegida.</small>}
             {block === "FEATURED" && <small className="delete-protected-note">Rifa principal: quita el destacado antes de eliminarla.</small>}
           </>;

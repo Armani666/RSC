@@ -6,6 +6,7 @@ import { deleteEmptyRaffle } from "@/app/organizador/raffle-actions";
 import { ConfirmActionForm } from "@/components/confirm-action-form";
 import { db } from "@/lib/db";
 import { dateLabel, money } from "@/lib/format";
+import { raffleDeletionBlockReason } from "@/lib/raffle-deletion";
 
 export const metadata = { title: "Administrar rifas" };
 
@@ -21,7 +22,8 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
     db.raffle.findMany({
       where: { organizationId: organizer.organizationId }, orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       select: { id: true, name: true, prize: true, image: true, status: true, drawAt: true, priceCents: true, slug: true, featured: true, prizeCostCents: true,
-        _count: { select: { numbers: true, reservations: true } } },
+        rule: { select: { id: true, result: { select: { id: true } } } },
+        _count: { select: { numbers: true, reservations: true, tickets: true } } },
     }),
     db.reservation.groupBy({
       by: ["raffleId"],
@@ -32,7 +34,7 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
   const revenueByRaffle = new Map(paidByRaffle.map(({ raffleId, _sum }) => [raffleId, _sum.totalCents ?? 0n]));
   return <section className="organizer-page">
     {query.eliminacion === "ok" && <p className="organizer-feedback" role="status">Rifa eliminada.</p>}
-    {query.eliminacion === "protegida" && <p className="form-error" role="alert">No se puede eliminar: la rifa está destacada o tiene movimientos o resultado.</p>}
+    {query.eliminacion === "protegida" && <p className="form-error" role="alert">No se puede eliminar: quita el destacado o revisa si ya tiene apartados, boletos o resultado publicado.</p>}
     <div className="admin-page-heading"><div><p className="eyebrow">CONTENIDO DEL SITIO</p><h1>Mis rifas</h1><p>Edita la rifa y revisa ingresos confirmados, costo del premio y utilidad estimada.</p></div>
       <Link className="button button-dark" href="/organizador/rifas/nueva"><Plus size={18} aria-hidden="true" />Crear rifa</Link></div>
     {raffles.length ? <div className="managed-raffle-list">{raffles.map((raffle) => <article className="managed-raffle" key={raffle.id}>
@@ -51,9 +53,16 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
           <span>{money(raffle.priceCents)} / boleto</span><span>Sorteo: {dateLabel(raffle.drawAt)}</span></div></div>
       <div className="managed-raffle-actions"><Link className="button button-outline" href={`/organizador/rifas/${raffle.id}`}>Editar</Link>
         <Link className="text-link" href={`/rifas/${raffle.slug}`} target="_blank">Ver página</Link>
-        {raffle._count.reservations === 0 && raffle._count.numbers === 0 && !raffle.featured && <ConfirmActionForm action={deleteEmptyRaffle} className="raffle-delete-form" message={`¿Eliminar la rifa “${raffle.name}”? Esta acción no se puede deshacer.`}><input type="hidden" name="raffleId" value={raffle.id} /><button className="text-link danger-link" type="submit"><Trash2 size={15} />Eliminar</button></ConfirmActionForm>}
-        {(raffle._count.reservations > 0 || raffle._count.numbers > 0) && <small className="delete-protected-note">Con movimientos: protegida</small>}
-        {raffle.featured && <small className="delete-protected-note">Rifa destacada: quita el destacado antes de eliminar</small>}
+        {(() => {
+          const block = raffleDeletionBlockReason({ featured: raffle.featured, reservations: raffle._count.reservations,
+            numbers: raffle._count.numbers, tickets: raffle._count.tickets, hasResult: Boolean(raffle.rule?.result) });
+          return <>
+            {block === null && <ConfirmActionForm action={deleteEmptyRaffle} className="raffle-delete-form" message={`¿Eliminar la rifa “${raffle.name}”?${raffle.rule ? " También se eliminará la regla del sorteo registrada." : ""} Esta acción no se puede deshacer.`}><input type="hidden" name="raffleId" value={raffle.id} /><button className="text-link danger-link" type="submit"><Trash2 size={15} />Eliminar</button></ConfirmActionForm>}
+            {block === "MOVEMENTS" && <small className="delete-protected-note">Tiene apartados o boletos con historial: protegida.</small>}
+            {block === "RESULT" && <small className="delete-protected-note">Tiene un resultado publicado: protegida.</small>}
+            {block === "FEATURED" && <small className="delete-protected-note">Rifa principal: quita el destacado antes de eliminarla.</small>}
+          </>;
+        })()}
       </div>
     </article>)}</div> : <div className="admin-empty"><Ticket size={32} /><h2>Aún no hay rifas</h2><p>Crea la primera para empezar a preparar tu catálogo.</p>
       <Link className="button button-dark" href="/organizador/rifas/nueva"><Plus size={18} />Crear mi primera rifa</Link></div>}

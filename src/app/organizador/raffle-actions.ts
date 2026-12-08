@@ -13,6 +13,7 @@ import { youtubeEmbedUrl } from "@/lib/youtube";
 import { hash } from "@/lib/crypto";
 import { parseAdditionalPrizeLines, parsePackageLines } from "@/lib/ticket-packages";
 import { publicationIssue, shouldRegisterDrawRule } from "@/lib/publication";
+import { raffleDeletionBlockReason } from "@/lib/raffle-deletion";
 import { phaseOneColumns } from "@/lib/phase-one-schema";
 import { defaultTicketPackages } from "@/lib/ticket-packages";
 
@@ -332,14 +333,18 @@ export async function deleteEmptyRaffle(form: FormData) {
   const raffleId = value(form, "raffleId", 36);
   if (!/^[0-9a-f-]{36}$/i.test(raffleId)) redirect("/organizador/rifas?eliminacion=invalida");
   const removed = await db.$transaction(async (tx) => {
-    const raffle = await tx.raffle.findFirst({ where: { id: raffleId, organizationId: organizer.organizationId }, select: { id: true, name: true, slug: true, featured: true } });
+    const raffle = await tx.raffle.findFirst({ where: { id: raffleId, organizationId: organizer.organizationId }, select: {
+      id: true, name: true, slug: true, featured: true, rule: { select: { id: true, result: { select: { id: true } } } },
+    } });
     if (!raffle) return null;
-    const [reservations, numbers, rule] = await Promise.all([
+    const [reservations, numbers, tickets] = await Promise.all([
       tx.reservation.count({ where: { organizationId: organizer.organizationId, raffleId } }),
       tx.reservedNumber.count({ where: { organizationId: organizer.organizationId, raffleId } }),
-      tx.drawRule.count({ where: { organizationId: organizer.organizationId, raffleId } }),
+      tx.digitalTicket.count({ where: { organizationId: organizer.organizationId, raffleId } }),
     ]);
-    if (reservations || numbers || rule || raffle.featured) return null;
+    const blockReason = raffleDeletionBlockReason({ featured: raffle.featured, reservations, numbers, tickets, hasResult: Boolean(raffle.rule?.result) });
+    if (blockReason) return null;
+    if (raffle.rule) await tx.drawRule.delete({ where: { id: raffle.rule.id } });
     await tx.auditLog.create({ data: {
       organizationId: organizer.organizationId, actor: organizer.userId, action: "raffle.deleted", resource: "raffle", resourceId: raffle.id,
       requestId: randomUUID(), previous: { name: raffle.name }, reason: "organizer_deleted_empty_raffle",

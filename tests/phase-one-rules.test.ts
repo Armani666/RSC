@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { evidenceSite, parseEvidenceUrl } from "../src/lib/evidence";
 import { packagePriceCents, parseAdditionalPrizeLines, parsePackageLines, validatePackagePurchase } from "../src/lib/ticket-packages";
 import { publicationIssue, shouldRegisterDrawRule } from "../src/lib/publication";
+import { raffleDeletionBlockReason } from "../src/lib/raffle-deletion";
 
 test("paquetes validan cantidades, regalos y una sola marca de más elegido", () => {
   assert.deepEqual(parsePackageLines("1:0\n3:0\n5:1:más elegido"), [
@@ -39,4 +40,14 @@ test("volver a programar una rifa conserva su regla existente sin duplicarla", (
   assert.equal(shouldRegisterDrawRule("DRAFT", "SCHEDULED", false), true);
   assert.equal(shouldRegisterDrawRule("DRAFT", "SCHEDULED", true), false);
   assert.equal(shouldRegisterDrawRule("DRAFT", "DRAFT", false), false);
+});
+
+test("solo bloquea eliminar rifas destacadas, con movimientos o con resultado", () => {
+  const emptyPublished = { featured: false, reservations: 0, numbers: 0, tickets: 0, hasResult: false };
+  assert.equal(raffleDeletionBlockReason(emptyPublished), null);
+  assert.equal(raffleDeletionBlockReason({ ...emptyPublished, featured: true }), "FEATURED");
+  assert.equal(raffleDeletionBlockReason({ ...emptyPublished, reservations: 1 }), "MOVEMENTS");
+  assert.equal(raffleDeletionBlockReason({ ...emptyPublished, numbers: 1 }), "MOVEMENTS");
+  assert.equal(raffleDeletionBlockReason({ ...emptyPublished, tickets: 1 }), "MOVEMENTS");
+  assert.equal(raffleDeletionBlockReason({ ...emptyPublished, hasResult: true }), "RESULT");
 });

@@ -16,7 +16,7 @@ export function RaffleDeleteConfirmation({
 }) {
   const [open, setOpen] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const formId = `delete-raffle-${raffleId}`;
+  const dialogId = `delete-raffle-${raffleId}`;
 
   useEffect(() => {
     if (!open) return;
@@ -29,30 +29,30 @@ export function RaffleDeleteConfirmation({
   }, [open]);
 
   return <>
-    <form id={formId} action={action} className="raffle-delete-form">
-      <input type="hidden" name="raffleId" value={raffleId} />
+    <div className="raffle-delete-form">
       <button className="text-link danger-link" type="button" onClick={() => setOpen(true)}>
         <Trash2 size={15} aria-hidden="true" />Eliminar
       </button>
-    </form>
+    </div>
     {open && <div className="delete-confirm-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) setOpen(false);
     }}>
-      <section className="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={`${formId}-title`} aria-describedby={`${formId}-description`}>
+      <section className="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={`${dialogId}-title`} aria-describedby={`${dialogId}-description`}>
         <button className="delete-confirm-close" type="button" aria-label="Cerrar" onClick={() => setOpen(false)}><X size={19} /></button>
         <span className="delete-confirm-icon"><Trash2 size={22} aria-hidden="true" /></span>
         <p className="eyebrow">ELIMINAR RIFA</p>
-        <h2 id={`${formId}-title`}>¿Eliminar “{raffleName}”?</h2>
-        <p id={`${formId}-description`}>
+        <h2 id={`${dialogId}-title`}>¿Eliminar “{raffleName}”?</h2>
+        <p id={`${dialogId}-description`}>
           {hasRule
             ? "La regla registrada se borrará junto con la rifa. Solo puedes eliminar rifas sin apartados, boletos ni resultado publicado."
             : "Solo puedes eliminar rifas sin apartados, boletos ni resultado publicado."}
           {" Esta acción no se puede deshacer."}
         </p>
-        <div className="delete-confirm-actions">
+        <form action={action} className="delete-confirm-actions">
+          <input type="hidden" name="raffleId" value={raffleId} />
           <button ref={cancelRef} className="button button-outline" type="button" onClick={() => setOpen(false)}>Conservar rifa</button>
-          <button className="button button-danger" type="submit" form={formId}>Eliminar rifa</button>
-        </div>
+          <button className="button button-danger" type="submit">Eliminar rifa</button>
+        </form>
       </section>
     </div>}
   </>;

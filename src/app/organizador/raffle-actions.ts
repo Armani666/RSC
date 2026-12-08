@@ -12,7 +12,7 @@ import { savePublicImageUpload } from "@/lib/image-storage";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 import { hash } from "@/lib/crypto";
 import { parseAdditionalPrizeLines, parsePackageLines } from "@/lib/ticket-packages";
-import { publicationIssue } from "@/lib/publication";
+import { publicationIssue, shouldRegisterDrawRule } from "@/lib/publication";
 import { phaseOneColumns } from "@/lib/phase-one-schema";
 import { defaultTicketPackages } from "@/lib/ticket-packages";
 
@@ -286,7 +286,11 @@ export async function updateRaffle(form: FormData) {
         AND "organizationId" = ${organizer.organizationId}::uuid FOR UPDATE
     `;
     if (!locked.length) return "La rifa ya no está disponible para editar.";
-    if (current.status === "DRAFT" && fields.status !== "DRAFT") {
+    const existingRule = await tx.drawRule.findUnique({ where: { raffleId }, select: { digits: true } });
+    if (existingRule && existingRule.digits !== fields.numberWidth) {
+      return "La regla del sorteo ya está registrada. No puedes cambiar sus dígitos.";
+    }
+    if (shouldRegisterDrawRule(current.status, fields.status, Boolean(existingRule))) {
       const lockedAt = new Date();
       const digits = fields.numberWidth;
       const sourceLabel = "Lotería Nacional";

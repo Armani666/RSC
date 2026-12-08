@@ -3,3 +3,7 @@ export function publicationIssue(description: string, status: string, paymentMet
   if (status === "ACTIVE" && paymentMethodCount !== undefined && paymentMethodCount < 1) return "Antes de activar la rifa, configura al menos un método de pago.";
   return null;
 }
+
+export function shouldRegisterDrawRule(previousStatus: string, nextStatus: string, ruleAlreadyExists: boolean) {
+  return previousStatus === "DRAFT" && nextStatus !== "DRAFT" && !ruleAlreadyExists;
+}

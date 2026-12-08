@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evidenceSite, parseEvidenceUrl } from "../src/lib/evidence";
 import { packagePriceCents, parseAdditionalPrizeLines, parsePackageLines, validatePackagePurchase } from "../src/lib/ticket-packages";
-import { publicationIssue } from "../src/lib/publication";
+import { publicationIssue, shouldRegisterDrawRule } from "../src/lib/publication";
 
 test("paquetes validan cantidades, regalos y una sola marca de más elegido", () => {
   assert.deepEqual(parsePackageLines("1:0\n3:0\n5:1:más elegido"), [
@@ -33,4 +33,10 @@ test("la publicación exige descripción suficiente y método antes de activar",
   assert.match(publicationIssue("test", "SCHEDULED") ?? "", /30 caracteres/);
   assert.match(publicationIssue("Descripción completa para publicar esta rifa", "ACTIVE", 0) ?? "", /método de pago/);
   assert.equal(publicationIssue("Descripción completa para publicar esta rifa", "SCHEDULED", 0), null);
+});
+
+test("volver a programar una rifa conserva su regla existente sin duplicarla", () => {
+  assert.equal(shouldRegisterDrawRule("DRAFT", "SCHEDULED", false), true);
+  assert.equal(shouldRegisterDrawRule("DRAFT", "SCHEDULED", true), false);
+  assert.equal(shouldRegisterDrawRule("DRAFT", "DRAFT", false), false);
 });

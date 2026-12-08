@@ -893,6 +893,18 @@ body:has(.organizer-app) .site-header, body:has(.organizer-app) .site-footer { d
 .icon-danger-button:hover, .danger-link:hover { background: #fbecea; color: #8b3028; }
 .danger-link { display: inline-flex; align-items: center; gap: .3rem; color: #91473e; }
 .raffle-delete-form { display: inline-flex; }
+.delete-confirm-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: #0d2217a6; backdrop-filter: blur(3px); }
+.delete-confirm-dialog { position: relative; width: min(100%, 440px); margin: 0; padding: clamp(1.15rem, 4vw, 1.6rem); border: 1px solid #dce4d8; border-radius: 18px; background: #fff; box-shadow: 0 24px 70px #071b1040; color: var(--ink); }
+.delete-confirm-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: .9rem; border-radius: 13px; background: #fff0ec; color: #a7372c; }
+.delete-confirm-dialog .eyebrow { margin-bottom: .25rem; color: #8a4a37; font-size: .7rem; font-weight: 820; letter-spacing: .11em; }
+.delete-confirm-dialog h2 { max-width: 16ch; margin: 0; font: 790 clamp(1.4rem, 4vw, 1.75rem)/1.12 var(--font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.delete-confirm-dialog > p:last-of-type { margin-top: .75rem; color: #536056; font-size: .94rem; line-height: 1.55; }
+.delete-confirm-close { position: absolute; top: .8rem; right: .8rem; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: #405247; }
+.delete-confirm-close:hover { background: #f1f5ed; }
+.delete-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-top: 1.25rem; }
+.delete-confirm-actions .button { min-width: 0; white-space: normal; }
+.button-danger { border-color: #9f352d; background: #9f352d; color: #fff; }
+.button-danger:hover { border-color: #84271f; background: #84271f; }
 .delete-protected-note { display: block; max-width: 200px; color: #7b6550; font-size: .72rem; line-height: 1.35; }
 .admin-page-heading h1 { margin: .2rem 0 .45rem; font: 820 clamp(2rem, 4vw, 3.2rem)/1.04 var(--font-display); letter-spacing: -.05em; }
 .admin-page-heading p:not(.eyebrow) { max-width: 68ch; color: var(--muted); }

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ImageIcon, Plus, Ticket, Trash2 } from "lucide-react";
+import { ImageIcon, Plus, Ticket } from "lucide-react";
 import { requireOrganizer } from "@/lib/organizer";
 import { deleteEmptyRaffle } from "@/app/organizador/raffle-actions";
-import { ConfirmActionForm } from "@/components/confirm-action-form";
+import { RaffleDeleteConfirmation } from "@/components/raffle-delete-confirmation";
 import { db } from "@/lib/db";
 import { dateLabel, money } from "@/lib/format";
 import { raffleDeletionBlockReason } from "@/lib/raffle-deletion";
@@ -58,7 +58,7 @@ export default async function ManageRafflesPage({ searchParams }: { searchParams
           const block = raffleDeletionBlockReason({ featured: raffle.featured, reservations: raffle._count.reservations,
             numbers: raffle._count.numbers, tickets: raffle._count.tickets, hasResult: Boolean(raffle.rule?.result) });
           return <>
-            {block === null && <ConfirmActionForm action={deleteEmptyRaffle} className="raffle-delete-form" message={`¿Eliminar la rifa “${raffle.name}”?${raffle.rule ? " La regla registrada también se borrará junto con la rifa." : ""} Esta acción no se puede deshacer.`}><input type="hidden" name="raffleId" value={raffle.id} /><button className="text-link danger-link" type="submit"><Trash2 size={15} />Eliminar</button></ConfirmActionForm>}
+            {block === null && <RaffleDeleteConfirmation action={deleteEmptyRaffle} raffleId={raffle.id} raffleName={raffle.name} hasRule={Boolean(raffle.rule)} />}
             {block === "MOVEMENTS" && <small className="delete-protected-note">Tiene apartados o boletos con historial: protegida.</small>}
             {block === "RESULT" && <small className="delete-protected-note">Tiene un resultado publicado: protegida.</small>}
             {block === "FEATURED" && <small className="delete-protected-note">Rifa principal: quita el destacado antes de eliminarla.</small>}
